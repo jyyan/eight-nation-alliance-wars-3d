@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1900 八國聯軍之役 · 3D 戰役視覺化 — 雙模型實作比較</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0a0e16;--gold:#d9b36a;--gold-bright:#f3d692;--paper:#e9ddc0;--dim:#8d93a5;
+  --panel:rgba(16,22,36,.7);--line:rgba(217,179,106,.35)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#141c2e,var(--ink) 70%);
+  color:var(--paper);font-family:"Noto Serif TC",serif;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:40px 20px;text-align:center}
+.kick{font-size:13px;letter-spacing:.5em;color:var(--gold);margin-bottom:16px}
+h1{font-weight:900;font-size:clamp(30px,5.5vw,54px);letter-spacing:.06em;line-height:1.2;
+  text-shadow:0 2px 30px rgba(217,179,106,.25)}
+.sub{margin-top:12px;color:var(--dim);font-size:15px;letter-spacing:.15em;max-width:640px;line-height:1.8}
+.cards{display:flex;gap:24px;margin-top:48px;flex-wrap:wrap;justify-content:center}
+a.card{display:block;width:300px;padding:30px 26px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--paper);
+  transition:transform .25s,box-shadow .25s,border-color .25s}
+a.card:hover{transform:translateY(-4px);border-color:var(--gold-bright);
+  box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.card .model{font-size:12px;letter-spacing:.35em;color:var(--gold);margin-bottom:10px}
+.card h2{font-size:24px;font-weight:700;margin-bottom:12px}
+.card p{font-size:13.5px;color:var(--dim);line-height:1.8}
+.card .enter{display:inline-block;margin-top:18px;font-size:14px;color:var(--gold-bright);
+  letter-spacing:.2em}
+.foot{margin-top:56px;font-size:12.5px;color:var(--dim);letter-spacing:.1em}
+.foot a{color:var(--gold);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="kick">A.D. 1900 · 庚子國變</div>
+<h1>八國聯軍之役<br>3D 互動戰役視覺化</h1>
+<p class="sub">從大沽口到北京的進軍——以電視特別節目運鏡呈現的單檔 Three.js 作品。<br>
+同一份需求，由兩個 Claude 模型獨立實作，點選任一版本進入。</p>
+<div class="cards">
+  <a class="card" href="fable5/index.html">
+    <div class="model">CLAUDE FABLE 5</div>
+    <h2>庚子國變 特別節目</h2>
+    <p>Three.js 0.128（UMD）<br>自製軌道相機・事件腳本運鏡<br>拖曳旋轉／滾輪縮放／雙擊聚焦</p>
+    <span class="enter">進入 →</span>
+  </a>
+  <a class="card" href="opus4.8/index.html">
+    <div class="model">CLAUDE OPUS 4.8</div>
+    <h2>大沽口至北京 戰役導覽</h2>
+    <p>Three.js 0.160（ES Modules）<br>OrbitControls・CSS2D 標籤<br>全景／跟隨／環繞三種鏡頭模式</p>
+    <span class="enter">進入 →</span>
+  </a>
+</div>
+<p class="foot">原始需求與開發過程紀錄見 <a href="https://github.com/jyyan/eight-nation-alliance-wars-3d">GitHub 倉庫</a> 各目錄下的 README</p>
+</body>
+</html>

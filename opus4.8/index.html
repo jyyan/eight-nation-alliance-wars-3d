@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1900 八國聯軍之役 · 大沽口至北京 · 3D 戰役導覽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&family=Oswald:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e14;
+    --panel:rgba(14,20,30,0.82);
+    --panel-solid:#0e141e;
+    --line:rgba(196,164,98,0.28);
+    --gold:#d8b35a;
+    --gold-bright:#f2d488;
+    --ink:#e8e2d2;
+    --ink-dim:#9aa3b0;
+    --alliance:#4b8fe0;
+    --alliance-glow:#76b6ff;
+    --qing:#e8c14a;
+    --boxer:#e0473f;
+    --teal:#2bb6a8;
+    --shadow:0 18px 50px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+
+  /* ---------- Loading ---------- */
+  #loader{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;background:radial-gradient(circle at 50% 35%,#16202e,#070a0f 70%);transition:opacity .8s}
+  #loader.hidden{opacity:0;pointer-events:none}
+  #loader .crest{font-family:"Cinzel",serif;font-size:13px;letter-spacing:.5em;color:var(--gold);
+    text-transform:uppercase;margin-bottom:18px}
+  #loader h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(28px,5vw,56px);
+    color:var(--ink);letter-spacing:.08em;text-shadow:0 2px 30px rgba(216,179,90,.25)}
+  #loader .sub{margin-top:10px;color:var(--ink-dim);letter-spacing:.35em;font-size:13px}
+  .bar{margin-top:34px;width:280px;height:2px;background:rgba(255,255,255,.08);overflow:hidden;border-radius:2px}
+  .bar i{display:block;height:100%;width:30%;background:linear-gradient(90deg,transparent,var(--gold),transparent);
+    animation:scan 1.1s infinite}
+  @keyframes scan{0%{transform:translateX(-120%)}100%{transform:translateX(420%)}}
+
+  /* ---------- Title lower-third ---------- */
+  #titleband{position:fixed;left:26px;top:22px;z-index:30;pointer-events:none;
+    transition:opacity .5s}
+  #titleband .kick{font-family:"Cinzel",serif;font-size:11px;letter-spacing:.42em;color:var(--gold);
+    text-transform:uppercase;display:flex;align-items:center;gap:10px}
+  #titleband .kick::before{content:"";width:34px;height:1px;background:var(--gold)}
+  #titleband h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:30px;line-height:1.05;
+    margin-top:6px;text-shadow:0 3px 22px rgba(0,0,0,.8);letter-spacing:.04em}
+  #titleband .route{margin-top:4px;color:var(--ink-dim);font-size:12.5px;letter-spacing:.18em}
+
+  /* ---------- Generic glass panel ---------- */
+  .glass{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    backdrop-filter:blur(14px) saturate(120%);box-shadow:var(--shadow)}
+  .panel-title{font-family:"Noto Serif TC",serif;font-weight:700;font-size:13px;letter-spacing:.22em;
+    color:var(--gold-bright);text-transform:uppercase;display:flex;align-items:center;gap:8px;
+    padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .panel-title .n{font-family:"Cinzel",serif;font-size:11px;color:var(--gold);opacity:.8}
+
+  /* ---------- Event / info panel (left) ---------- */
+  #info{position:fixed;left:26px;top:118px;z-index:25;width:330px;padding:16px 18px;
+    max-height:calc(100vh - 280px);overflow:auto;transition:transform .5s ease,opacity .5s}
+  #info .meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  #info .date{font-family:"Oswald",sans-serif;font-weight:600;font-size:22px;color:var(--gold-bright);letter-spacing:.04em}
+  #info .ph{font-size:11px;color:var(--ink-dim);letter-spacing:.2em}
+  #info h2{font-family:"Noto Serif TC",serif;font-size:19px;font-weight:700;margin-bottom:8px;line-height:1.25}
+  #info p.desc{font-size:13px;line-height:1.7;color:#cfd6df;margin-bottom:12px}
+  #info .sec{font-size:11px;letter-spacing:.2em;color:var(--gold);margin:12px 0 6px;text-transform:uppercase;
+    border-top:1px dashed var(--line);padding-top:10px}
+  #info ul{list-style:none}
+  #info ul li{position:relative;padding-left:16px;font-size:12.5px;line-height:1.65;color:#d7dde5;margin-bottom:3px}
+  #info ul li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 6px var(--gold)}
+  .cmd-list{display:flex;flex-direction:column;gap:5px}
+  .cmd{display:flex;align-items:center;gap:8px;font-size:12px;background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.06);border-radius:7px;padding:5px 8px}
+  .cmd .dot{width:9px;height:9px;border-radius:2px;flex:0 0 auto}
+  .cmd .nm{flex:1;color:#e6ebf2}
+  .cmd .ent{font-family:"Oswald",sans-serif;font-size:10.5px;color:var(--ink-dim);letter-spacing:.05em}
+
+  /* ---------- Forces panel (right) ---------- */
+  #forces{position:fixed;right:26px;top:118px;z-index:25;width:312px;padding:16px 18px;
+    max-height:calc(100vh - 280px);overflow:auto;transition:transform .5s ease,opacity .5s}
+  .force-row{margin-bottom:9px}
+  .force-row .top{display:flex;align-items:center;gap:7px;font-size:12px;margin-bottom:3px}
+  .force-row .flag{width:20px;height:13px;border-radius:2px;flex:0 0 auto;background-size:cover;
+    box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+  .force-row .nm{flex:1;color:#e6ebf2}
+  .force-row .num{font-family:"Oswald",sans-serif;color:var(--gold-bright);font-size:13px}
+  .force-row .track{height:6px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+  .force-row .fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--alliance),var(--alliance-glow))}
+  .force-row .when{font-size:10px;color:var(--ink-dim);margin-top:2px;letter-spacing:.04em}
+  .src-note{margin-top:12px;font-size:10.5px;line-height:1.55;color:#8b94a2;border-top:1px dashed var(--line);
+    padding-top:9px;font-style:italic}
+  .tabset{display:flex;gap:6px;margin-bottom:12px}
+  .tabset button{flex:1;font-family:"Noto Sans TC";font-size:11px;letter-spacing:.1em;padding:6px 4px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink-dim);border-radius:7px;cursor:pointer;
+    transition:.2s}
+  .tabset button.on{color:#0a0e14;font-weight:700}
+  .tabset button[data-f="alliance"].on{background:var(--alliance);border-color:var(--alliance)}
+  .tabset button[data-f="qing"].on{background:var(--qing);border-color:var(--qing)}
+  .tabset button[data-f="boxer"].on{background:var(--boxer);border-color:var(--boxer);color:#fff}
+
+  /* ---------- Bottom timeline ---------- */
+  #timeline{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;width:min(960px,calc(100vw - 52px));
+    padding:13px 20px 15px}
+  .tl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+  .tl-head .ttl{font-family:"Cinzel",serif;font-size:11px;letter-spacing:.32em;color:var(--gold);text-transform:uppercase}
+  .tl-controls{display:flex;align-items:center;gap:9px}
+  .ctrl{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+    color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;font-size:14px}
+  .ctrl:hover{background:var(--gold);color:#0a0e14;border-color:var(--gold)}
+  .ctrl.wide{width:auto;padding:0 13px;font-size:12px;letter-spacing:.1em;gap:6px}
+  .ctrl.active{background:var(--gold);color:#0a0e14;border-color:var(--gold)}
+  .tl-track{position:relative;display:flex;gap:6px}
+  .tl-seg{flex:1;cursor:pointer;position:relative;padding-top:24px}
+  .tl-seg .bar2{height:6px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden;transition:.3s}
+  .tl-seg .bar2 i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-bright));transition:width .2s linear}
+  .tl-seg .lbl{position:absolute;top:0;left:0;right:0;font-size:10.5px;color:var(--ink-dim);text-align:center;
+    letter-spacing:.04em;transition:.3s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tl-seg .dt{font-family:"Oswald",sans-serif;font-size:9.5px;color:#6b7584;text-align:center;margin-top:5px}
+  .tl-seg.on .lbl{color:var(--gold-bright);font-weight:700}
+  .tl-seg.on .bar2{background:rgba(216,179,90,.2);box-shadow:0 0 14px rgba(216,179,90,.3)}
+  .tl-seg:hover .lbl{color:var(--ink)}
+
+  /* ---------- Legend (bottom-left floating) ---------- */
+  #legend{position:fixed;left:26px;bottom:118px;z-index:24;padding:11px 13px;width:230px;transition:opacity .4s,transform .4s}
+  #legend .row{display:flex;align-items:center;gap:8px;font-size:11.5px;margin:4px 0;color:#d2d8e0}
+  #legend .sw{width:13px;height:13px;border-radius:3px;flex:0 0 auto}
+  #legend .nat{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  #legend .nat .f{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--ink-dim)}
+  #legend .nat .f .flag{width:17px;height:11px;border-radius:1.5px;background-size:cover;box-shadow:0 0 0 1px rgba(255,255,255,.2)}
+
+  /* ---------- Camera / weather HUD (top-right cluster) ---------- */
+  #hud{position:fixed;right:26px;top:22px;z-index:30;display:flex;gap:8px;align-items:center}
+  .chip{font-size:11px;letter-spacing:.12em;padding:7px 11px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);backdrop-filter:blur(10px);color:var(--ink);display:flex;align-items:center;gap:7px}
+  .chip .wx{font-size:14px}
+  .cam-presets{display:flex;gap:6px}
+  .cam-presets button{font-size:11px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink-dim);cursor:pointer;backdrop-filter:blur(10px);transition:.2s;letter-spacing:.05em}
+  .cam-presets button:hover{color:var(--gold-bright);border-color:var(--gold)}
+  .cam-presets button.on{color:#0a0e14;background:var(--gold);border-color:var(--gold)}
+
+  /* ---------- Hint ---------- */
+  #hint{position:fixed;right:26px;bottom:118px;z-index:24;font-size:11px;color:var(--ink-dim);
+    text-align:right;line-height:1.7;letter-spacing:.04em;pointer-events:none;text-shadow:0 1px 4px #000}
+  #hint b{color:var(--gold)}
+
+  .toggle-collapse{position:fixed;z-index:26;width:26px;height:26px;border-radius:6px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink-dim);cursor:pointer;font-size:13px;backdrop-filter:blur(8px)}
+
+  /* film grain + vignette overlay */
+  #fx-overlay{position:fixed;inset:0;z-index:15;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45) 100%);mix-blend-mode:multiply}
+  #fx-grain{position:fixed;inset:0;z-index:16;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  #wx-tint{position:fixed;inset:0;z-index:14;pointer-events:none;transition:background 1.4s, opacity 1.4s;opacity:0}
+
+  /* 3D labels (CSS2D) */
+  .lbl3d{font-family:"Noto Sans TC";font-size:11px;color:#e9eef5;letter-spacing:.04em;white-space:nowrap;
+    text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.7);pointer-events:none;transform:translate(-50%,-50%)}
+  .place-lbl{font-family:"Noto Serif TC";font-weight:600;padding:2px 7px;border-radius:4px;
+    background:rgba(8,12,18,.55);border:1px solid var(--line);font-size:11px;letter-spacing:.06em}
+  .place-lbl.capital{font-size:13px;color:var(--gold-bright);border-color:var(--gold)}
+  .place-lbl.sea{color:#7fc4d6;font-style:italic;border:none;background:none}
+  .place-lbl.gate{font-size:9.5px;color:#b8c0cc;padding:1px 5px}
+  .unit-lbl{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+  .unit-lbl .nm{font-size:10.5px;padding:1px 6px;border-radius:4px;background:rgba(8,12,18,.7);
+    border:1px solid rgba(255,255,255,.12);font-weight:500}
+  .unit-lbl .hp{width:46px;height:4px;border-radius:3px;background:rgba(0,0,0,.5);overflow:hidden;
+    border:1px solid rgba(255,255,255,.15)}
+  .unit-lbl .hp i{display:block;height:100%;transition:width .4s}
+  .badge-flag{width:18px;height:12px;background-size:cover;border-radius:1.5px;box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+
+  ::-webkit-scrollbar{width:7px}
+  ::-webkit-scrollbar-thumb{background:rgba(216,179,90,.35);border-radius:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  @media (max-width:980px){
+    #forces{display:none}
+    #info{width:280px}
+    #legend{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- weather tint & film overlays -->
+<div id="wx-tint"></div>
+<div id="fx-overlay"></div>
+<div id="fx-grain"></div>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="crest">Anno Domini MCM · 庚子</div>
+  <h1>八國聯軍之役</h1>
+  <div class="sub">大 沽 口 &nbsp;→&nbsp; 北 京 · 1900</div>
+  <div class="bar"><i></i></div>
+</div>
+
+<!-- Title -->
+<div id="titleband">
+  <div class="kick">The China Relief Expedition</div>
+  <h1>1900 · 八國聯軍之役</h1>
+  <div class="route">渤海灣 → 大沽 → 天津 → 通州 → 北京</div>
+</div>
+
+<!-- Top-right HUD -->
+<div id="hud">
+  <div class="chip"><span class="wx" id="wx-icon">☀️</span><span id="wx-text">酷暑</span></div>
+  <div class="cam-presets" id="cam-presets">
+    <button data-cam="overview" class="on">全景</button>
+    <button data-cam="follow">跟隨</button>
+    <button data-cam="orbit">環繞</button>
+  </div>
+</div>
+
+<!-- Left info panel -->
+<div id="info" class="glass">
+  <div class="meta">
+    <span class="date" id="i-date">6月</span>
+    <span class="ph" id="i-phase">PHASE 1 / 6</span>
+  </div>
+  <h2 id="i-title">西摩爾遠征 · 廊坊之戰</h2>
+  <p class="desc" id="i-desc"></p>
+  <div class="sec">重大事件 · KEY EVENTS</div>
+  <ul id="i-events"></ul>
+  <div class="sec">登場將領 · COMMANDERS</div>
+  <div class="cmd-list" id="i-cmds"></div>
+</div>
+
+<!-- Right forces panel -->
+<div id="forces" class="glass">
+  <div class="panel-title"><span class="n">§</span>各軍戰力 · ORDER OF BATTLE</div>
+  <div class="tabset" id="force-tabs">
+    <button data-f="alliance" class="on">八國聯軍</button>
+    <button data-f="qing">清軍</button>
+    <button data-f="boxer">義和團</button>
+  </div>
+  <div id="force-body"></div>
+  <div class="src-note" id="force-src"></div>
+</div>
+
+<!-- Legend -->
+<div id="legend" class="glass">
+  <div class="row"><span class="sw" style="background:var(--alliance)"></span>八國聯軍（藍 · 各國國旗識別）</div>
+  <div class="row"><span class="sw" style="background:var(--qing)"></span>清軍 · 帝國正規軍（黃）</div>
+  <div class="row"><span class="sw" style="background:var(--boxer)"></span>義和團（紅）</div>
+  <div class="nat" id="legend-flags"></div>
+</div>
+
+<!-- Hint -->
+<div id="hint">
+  <b>拖曳</b> 旋轉 · <b>滾輪</b> 縮放 · <b>右鍵</b> 平移<br>
+  <b>空白鍵</b> 播放/暫停 · <b>← →</b> 切換階段
+</div>
+
+<!-- Bottom timeline -->
+<div id="timeline" class="glass">
+  <div class="tl-head">
+    <span class="ttl">戰役時間軸 · Campaign Timeline</span>
+    <div class="tl-controls">
+      <button class="ctrl" id="btn-prev" title="上一階段">⏮</button>
+      <button class="ctrl wide" id="btn-play" title="播放/暫停">▶ <span>自動播放</span></button>
+      <button class="ctrl" id="btn-next" title="下一階段">⏭</button>
+    </div>
+  </div>
+  <div class="tl-track" id="tl-track"></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* =========================================================================
+   1900 八國聯軍之役 — 3D 戰役導覽
+   單一 HTML 檔。Three.js 場景 + CSS2D 標籤 + 時間軸劇本。
+   座標系統：x 東向為正，z 南向為正（北在 -z 方向，地圖上方為北）。
+   ========================================================================= */
+
+/* ----------------------------- 國旗紋理 ----------------------------- */
+// 1900 年代各國國旗（簡化繪製），用於聯軍各國識別（雙層制：藍底＋國旗）
+function flagCanvas(nation){
+  const c = document.createElement('canvas'); c.width=64; c.height=42;
+  const x = c.getContext('2d');
+  const W=64,H=42;
+  const fill=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+  switch(nation){
+    case 'japan': // 白底紅日
+      fill('#fff',0,0,W,H); x.fillStyle='#bc002d';
+      x.beginPath();x.arc(W/2,H/2,11,0,7);x.fill(); break;
+    case 'russia': // 白藍紅
+      fill('#fff',0,0,W,H/3); fill('#0039a6',0,H/3,W,H/3); fill('#d52b1e',0,2*H/3,W,H/3); break;
+    case 'france': // 藍白紅 直
+      fill('#0055a4',0,0,W/3,H); fill('#fff',W/3,0,W/3,H); fill('#ef4135',2*W/3,0,W/3,H); break;
+    case 'italy': // 綠白紅 直
+      fill('#009246',0,0,W/3,H); fill('#fff',W/3,0,W/3,H); fill('#ce2b37',2*W/3,0,W/3,H); break;
+    case 'germany': // 德意志帝國 黑白紅
+      fill('#000',0,0,W,H/3); fill('#fff',0,H/3,W,H/3); fill('#d00',0,2*H/3,W,H/3); break;
+    case 'austria': // 紅白紅
+      fill('#ef3340',0,0,W,H/3); fill('#fff',0,H/3,W,H/3); fill('#ef3340',0,2*H/3,W,H/3); break;
+    case 'usa': // 星條旗（簡化）
+      for(let i=0;i<7;i++){x.fillStyle=i%2?'#fff':'#b22234';x.fillRect(0,i*H/7,W,H/7);}
+      x.fillStyle='#3c3b6e'; x.fillRect(0,0,W*0.42,H*0.54);
+      x.fillStyle='#fff';
+      for(let r=0;r<3;r++)for(let cc=0;cc<4;cc++){x.beginPath();x.arc(5+cc*6,5+r*6,1.4,0,7);x.fill();}
+      break;
+    case 'britain': // 米字旗（簡化）
+      fill('#012169',0,0,W,H);
+      x.strokeStyle='#fff';x.lineWidth=8;
+      x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();
+      x.strokeStyle='#c8102e';x.lineWidth=3;
+      x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();
+      x.strokeStyle='#fff';x.lineWidth=11;
+      x.beginPath();x.moveTo(W/2,0);x.lineTo(W/2,H);x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();
+      x.strokeStyle='#c8102e';x.lineWidth=6;
+      x.beginPath();x.moveTo(W/2,0);x.lineTo(W/2,H);x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();
+      break;
+    default: fill('#888',0,0,W,H);
+  }
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;x.strokeRect(1,1,W-2,H-2);
+  return c;
+}
+const FLAG_TEX = {};
+const NATIONS = ['japan','russia','britain','france','usa','germany','italy','austria'];
+const NATION_NAME = {japan:'日本',russia:'俄國',britain:'英國',france:'法國',usa:'美國',germany:'德國',italy:'義大利',austria:'奧匈'};
+NATIONS.forEach(n=>{ FLAG_TEX[n]=new THREE.CanvasTexture(flagCanvas(n)); FLAG_TEX[n].colorSpace=THREE.SRGBColorSpace; });
+function flagDataURL(n){ return flagCanvas(n).toDataURL(); }
+
+// 黃龍旗 / 義和團旗（以文字繪製）
+function bannerCanvas(faction){
+  const c=document.createElement('canvas');c.width=44;c.height=40;const x=c.getContext('2d');
+  if(faction==='qing'){ x.fillStyle='#e8c14a'; x.fillRect(0,0,44,40); x.fillStyle='#7a1f1f';
+    x.font='bold 22px Noto Serif TC,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('清',22,21);}
+  else { x.fillStyle='#cc2b25'; x.fillRect(0,0,44,40); x.fillStyle='#ffe9a8';
+    x.font='bold 22px Noto Serif TC,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('團',22,21);}
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;x.strokeRect(1,1,42,38);
+  return c;
+}
+const BANNER_TEX={qing:new THREE.CanvasTexture(bannerCanvas('qing')),boxer:new THREE.CanvasTexture(bannerCanvas('boxer'))};
+
+/* ----------------------------- 地理資料 ----------------------------- */
+const PLACES = [
+  {id:'bohai',   name:'渤海灣',         x:168, z:122, type:'sea'},
+  {id:'dagu',    name:'大沽砲台',       x:110, z:95,  type:'fort'},
+  {id:'tanggu',  name:'塘沽',           x:94,  z:78,  type:'town'},
+  {id:'junliang',name:'軍糧城',         x:72,  z:40,  type:'town'},
+  {id:'tianjin', name:'天津城',         x:40,  z:-8,  type:'city'},
+  {id:'concession',name:'天津租界',     x:52,  z:2,   type:'town'},
+  {id:'yangcun', name:'楊村',           x:6,   z:-50, type:'town'},
+  {id:'beicang', name:'北倉',           x:-18, z:-78, type:'town'},
+  {id:'langfang',name:'廊坊',           x:-48, z:-98, type:'town'},
+  {id:'tongzhou',name:'通州',           x:-52, z:-120,type:'town'},
+  {id:'beijing', name:'北京城',         x:-92, z:-150,type:'capital'},
+  {id:'chaoyang',name:'朝陽門',         x:-74, z:-147,type:'gate'},
+  {id:'guangqu', name:'廣渠門',         x:-80, z:-137,type:'gate'},
+  {id:'dongbian',name:'東便門',         x:-72, z:-142,type:'gate'},
+  {id:'legation',name:'東交民巷使館區', x:-88, z:-148,type:'legation'},
+  {id:'xishiku', name:'西什庫教堂',     x:-101,z:-158,type:'church'},
+  {id:'forbidden',name:'紫禁城',        x:-92, z:-158,type:'palace'},
+];
+const P = Object.fromEntries(PLACES.map(p=>[p.id,p]));
+const v3 = (id)=> new THREE.Vector3(P[id].x,0,P[id].z);
+
+// 京津鐵路：北京 → 廊坊 → 楊村 → 天津 → 軍糧城 → 塘沽 → 大沽
+const RAIL = ['beijing','langfang','yangcun','tianjin','junliang','tanggu','dagu'];
+// 海河（下游）：天津 → 軍糧城 → 塘沽 → 大沽 → 渤海
+const HAI = ['tianjin','junliang','tanggu','dagu','bohai'];
+// 北運河 / 進軍路線（上游）：天津 → 楊村 → 北倉 → 通州 → 北京近郊
+const BEIYUN = ['tianjin','yangcun','beicang','tongzhou','beijing'];
+
+/* ----------------------------- 戰力資料（附來源） ----------------------------- */
+// 進軍北京（1900年8月，蓋斯利聯軍）各國概略兵力與投入時點。數字為「估計值」。
+const FORCES = {
+  alliance: {
+    src:'兵力為估計值，綜合一般史學記載（如英文維基「Boxer Rebellion / Eight-Nation Alliance」、各國官方戰史）；各家數字略有出入。進軍北京聯軍約 1.8–2 萬人，後續抵華總兵力更多。',
+    rows:[
+      {nation:'japan',  num:'約 8,000–10,000', val:100, when:'最大兵力 · 6月起參戰、進軍北京主力'},
+      {nation:'russia', num:'約 4,000–5,000',  val:55,  when:'出兵眾多 · 6月起、6/17 攻大沽'},
+      {nation:'britain',num:'約 3,000',        val:34,  when:'含印度兵 · 西摩爾(6月)、蓋斯利(8月)'},
+      {nation:'usa',    num:'約 2,000',        val:23,  when:'柴菲(Chaffee) · 7–8月抵津參戰'},
+      {nation:'france', num:'約 800',          val:10,  when:'多自越南調來 · 6月起'},
+      {nation:'germany',num:'約 100（前期）',  val:3,   when:'前期少；主力 9–10月隨瓦德西大舉抵華(約1.7萬)'},
+      {nation:'italy',  num:'約 80',           val:2,   when:'象徵性參戰 · 使館衛隊起'},
+      {nation:'austria',num:'約 75',           val:2,   when:'象徵性參戰 · 使館衛隊起'},
+    ]
+  },
+  qing: {
+    src:'清軍以「武衛軍」為主力。聶士成武衛前軍約 1.3–1.5 萬、董福祥甘軍(武衛後軍)約 1 萬餘、榮祿武衛中軍約 1 萬。數字為估計值，史料記載不一。',
+    rows:[
+      {nation:null,num:'約 13,000–15,000',val:100,when:'聶士成 · 武衛前軍（津沽防線，7/9 陣亡）',col:'var(--qing)'},
+      {nation:null,num:'約 10,000+',      val:72, when:'董福祥 · 甘軍 / 武衛後軍（圍攻使館）',col:'var(--qing)'},
+      {nation:null,num:'約 10,000',       val:68, when:'榮祿 · 武衛中軍（京畿）',col:'var(--qing)'},
+      {nation:null,num:'數千',            val:30, when:'馬玉崑 · 武衛左軍（天津、北倉）',col:'var(--qing)'},
+    ]
+  },
+  boxer: {
+    src:'義和團為民間武裝，兵力難以精確統計，京津一帶號稱數萬至數十萬，裝備以冷兵器與少量火器為主，戰力遠遜於正規軍。數字為粗估。',
+    rows:[
+      {nation:null,num:'估計 數萬',val:80,when:'京津地區拳眾（拆鐵路、圍教堂、夜襲）',col:'var(--boxer)'},
+      {nation:null,num:'估計 數萬',val:60,when:'直隸各州縣拳壇',col:'var(--boxer)'},
+    ]
+  }
+};
+
+/* ----------------------------- 戰役劇本（6 階段 + 尾聲） ----------------------------- */
+// 每個 unit：faction, nation(聯軍), name, x,z, tx?,tz?(移動目標), s(戰力0-100), ship?, fort?, besieged?
+const PHASES = [
+{
+  id:1, date:'6月', short:'西摩爾遠征', title:'西摩爾遠征 · 廊坊之戰',
+  weather:'heat', focus:'langfang', span:[-30,-10],
+  desc:'6月10日，英國海軍中將西摩爾(Seymour)率約2,000名多國聯軍自天津沿京津鐵路北上援救使館。義和團與清軍拆毀鐵路橋樑，於廊坊一帶激戰受阻，聯軍被迫沿海河退回天津西沽，遠征失敗。',
+  events:[
+    '6/10 西摩爾率約 2,000 聯軍沿京津鐵路北上',
+    '義和團與清軍拆毀鐵路、橋樑、阻斷補給',
+    '6/18 廊坊之戰：聶士成、董福祥部與拳眾夾擊',
+    '聯軍退回天津西沽軍械庫，遠征以失敗告終'
+  ],
+  cmds:[
+    {f:'alliance',nation:'britain',nm:'西摩爾 Seymour（聯軍指揮）',ent:'6/10 登場'},
+    {f:'qing',nm:'聶士成 · 武衛前軍',ent:'6月'},
+    {f:'qing',nm:'董福祥 · 甘軍',ent:'6月'},
+  ],
+  units:[
+    {faction:'alliance',nation:'britain',name:'西摩爾縱隊',x:40,z:-8,tx:-30,tz:-86,s:70},
+    {faction:'alliance',nation:'germany',name:'德國分遣隊',x:34,z:-16,tx:-22,tz:-80,s:60},
+    {faction:'alliance',nation:'russia', name:'俄國分遣隊',x:30,z:-2,tx:-26,tz:-90,s:55},
+    {faction:'qing',name:'聶士成 武衛前軍',x:2,z:-54,s:82},
+    {faction:'qing',name:'董福祥 甘軍',x:-56,z:-106,s:74},
+    {faction:'boxer',name:'義和團（毀鐵路）',x:-30,z:-88,s:50},
+    {faction:'boxer',name:'義和團',x:-12,z:-72,s:44},
+  ],
+  arrows:[
+    {from:'tianjin',to:'langfang',col:0x76b6ff,style:'advance',label:'聯軍北上'},
+    {from:'langfang',to:'tianjin',col:0x88a0c0,style:'retreat',label:'受阻撤退'},
+  ]
+},
+{
+  id:2, date:'6/17', short:'大沽口之戰', title:'大沽口之戰',
+  weather:'clear', focus:'dagu', span:[20,40],
+  desc:'6月17日凌晨，聯軍最後通牒到期，各國艦隊砲擊大沽砲台，陸戰隊登陸夾擊。守將羅榮光力戰，砲台於數小時內陷落，海河口門戶洞開，聯軍取得自渤海登陸與運補的橋頭堡。',
+  events:[
+    '6/16 各國艦隊向清廷下達交出砲台的最後通牒',
+    '6/17 凌晨通牒到期，艦隊開砲轟擊大沽砲台',
+    '陸戰隊自塘沽方向登陸，水陸夾擊',
+    '數小時後砲台失守，渤海—海河運補線打通'
+  ],
+  cmds:[
+    {f:'qing',nm:'羅榮光 · 大沽砲台守將',ent:'6/17'},
+    {f:'alliance',nation:'russia',nm:'各國艦隊（俄、英、日、德、法）',ent:'6/17'},
+  ],
+  units:[
+    {faction:'alliance',nation:'britain',name:'聯軍艦隊',x:142,z:112,tx:120,tz:100,s:92,ship:true},
+    {faction:'alliance',nation:'russia', name:'俄艦隊',x:152,z:122,tx:120,tz:100,s:85,ship:true},
+    {faction:'alliance',nation:'japan',  name:'日艦隊',x:134,z:130,tx:118,tz:98,s:80,ship:true},
+    {faction:'alliance',nation:'germany',name:'德艦',x:158,z:104,tx:118,tz:96,s:70,ship:true},
+    {faction:'alliance',nation:'japan',  name:'陸戰登陸隊',x:96,z:80,tx:108,tz:93,s:60},
+    {faction:'qing',name:'羅榮光 砲台守軍',x:110,z:95,s:70,fort:true},
+  ],
+  arrows:[
+    {from:'tanggu',to:'dagu',col:0x76b6ff,style:'advance',label:'登陸夾擊'},
+  ],
+  bombard:{from:[[142,112],[152,122],[134,130],[158,104]],to:[110,95]}
+},
+{
+  id:3, date:'6–7月', short:'天津之戰', title:'天津之戰',
+  weather:'rain', focus:'tianjin', span:[0,30],
+  desc:'六月下旬起，清軍與義和團圍攻天津租界；聯軍陸續增援反攻。7月9日，聶士成於八里台中砲陣亡。7月13–14日聯軍發動總攻，攻陷天津城，旋設「天津都統衙門」實施軍管。',
+  events:[
+    '6月下旬 清軍與義和團圍攻天津租界',
+    '7/9 聶士成於八里台中砲陣亡',
+    '7/13–14 聯軍總攻，攻陷天津城區',
+    '聯軍設「天津都統衙門」實施佔領管理'
+  ],
+  cmds:[
+    {f:'qing',nm:'聶士成 · 武衛前軍（7/9 戰死）',ent:'戰死 7/9'},
+    {f:'qing',nm:'馬玉崑 · 武衛左軍',ent:'7月'},
+    {f:'alliance',nation:'japan',nm:'各國攻城部隊（日、俄、英、美）',ent:'7月'},
+  ],
+  units:[
+    {faction:'alliance',nation:'japan', name:'日軍',x:58,z:-2,tx:40,tz:-10,s:78},
+    {faction:'alliance',nation:'russia',name:'俄軍',x:62,z:10,tx:44,tz:-4,s:70},
+    {faction:'alliance',nation:'britain',name:'英軍',x:55,z:8,tx:40,tz:-2,s:64},
+    {faction:'alliance',nation:'usa',   name:'美軍',x:66,z:2,tx:46,tz:-6,s:55},
+    {faction:'qing',name:'聶士成 武衛前軍',x:28,z:-12,s:58},
+    {faction:'qing',name:'馬玉崑 武衛左軍',x:24,z:-20,s:50},
+    {faction:'boxer',name:'義和團',x:36,z:-4,s:46},
+    {faction:'boxer',name:'義和團',x:46,z:-14,s:40},
+  ],
+  arrows:[
+    {from:'concession',to:'tianjin',col:0x76b6ff,style:'advance',label:'總攻天津城'},
+  ]
+},
+{
+  id:4, date:'6/20–8/14', short:'使館之圍', title:'使館區之圍 · 西什庫教堂之圍',
+  weather:'heat', focus:'legation', span:[-90,-84],
+  desc:'6月20日德國公使克林德遇害，清軍與義和團圍攻東交民巷使館區，史稱「五十五天圍城」。西什庫教堂（北堂）由法、義水兵與教民固守同遭圍困。義和團發動夜襲、號稱「刀槍不入」，守軍以馬克沁機槍頑抗待援。',
+  events:[
+    '6/20 德使克林德被殺，使館圍攻開始',
+    '東交民巷使館區 55 天圍城',
+    '義和團夜襲、號稱「刀槍不入」衝鋒',
+    '西什庫教堂（北堂）同遭圍困、軍民死守',
+    '守軍以馬克沁機槍與野砲頑抗待援'
+  ],
+  cmds:[
+    {f:'alliance',nation:'britain',nm:'竇納樂 MacDonald（使館防禦）',ent:'6/20 登場'},
+    {f:'qing',nm:'董福祥 · 甘軍',ent:'6月'},
+    {f:'qing',nm:'榮祿 · 武衛中軍',ent:'6月'},
+  ],
+  units:[
+    {faction:'alliance',nation:'britain',name:'使館衛隊 竇納樂',x:-88,z:-148,s:48,besieged:true},
+    {faction:'alliance',nation:'usa',    name:'美法俄日衛隊',x:-86,z:-150,s:42,besieged:true},
+    {faction:'alliance',nation:'france', name:'西什庫 法義水兵',x:-101,z:-158,s:38,besieged:true},
+    {faction:'qing',name:'董福祥 甘軍',x:-78,z:-150,s:76},
+    {faction:'qing',name:'榮祿 武衛中軍',x:-96,z:-141,s:60},
+    {faction:'boxer',name:'義和團（夜襲）',x:-83,z:-144,s:56},
+    {faction:'boxer',name:'義和團（刀槍不入）',x:-94,z:-152,s:50},
+  ],
+  arrows:[
+    {from:'chaoyang',to:'legation',col:0xe0473f,style:'advance',label:'圍攻使館'},
+  ],
+  mystic:[[-83,-144],[-94,-152]]
+},
+{
+  id:5, date:'8/4–13', short:'進軍北京', title:'進軍北京',
+  weather:'heat', focus:'beicang', span:[-50,-20],
+  desc:'8月4日，聯軍約2萬人自天津出發，沿海河／京津鐵路向北京推進。8月5日北倉之戰、8月6日楊村之戰相繼擊破清軍防線。盛夏酷暑，聯軍中暑減員嚴重；8月12日進抵通州，直逼北京。',
+  events:[
+    '8/4 聯軍約 2 萬自天津出發北上',
+    '8/5 北倉之戰、8/6 楊村之戰擊破清軍',
+    '酷暑行軍，中暑、缺水致大量減員',
+    '8/12 進抵通州，兵臨北京城下'
+  ],
+  cmds:[
+    {f:'alliance',nation:'britain',nm:'蓋斯利 Gaselee（英軍）',ent:'8/4 登場'},
+    {f:'alliance',nation:'usa',nm:'柴菲 Chaffee（美軍）',ent:'8/4 登場'},
+    {f:'alliance',nation:'russia',nm:'李涅維奇 Linevich（俄軍）',ent:'8/4'},
+    {f:'alliance',nation:'japan',nm:'山口素臣（日軍 · 最大兵力）',ent:'8/4'},
+  ],
+  units:[
+    {faction:'alliance',nation:'japan', name:'山口素臣 日軍',x:36,z:-10,tx:-50,tz:-120,s:88},
+    {faction:'alliance',nation:'russia',name:'李涅維奇 俄軍',x:42,z:-2,tx:-48,tz:-116,s:72},
+    {faction:'alliance',nation:'britain',name:'蓋斯利 英軍',x:48,z:-14,tx:-55,tz:-122,s:66},
+    {faction:'alliance',nation:'usa',   name:'柴菲 美軍',x:52,z:-6,tx:-52,tz:-124,s:56},
+    {faction:'alliance',nation:'france',name:'法軍',x:56,z:-18,tx:-58,tz:-118,s:44},
+    {faction:'qing',name:'清軍 楊村防線',x:6,z:-50,s:46},
+    {faction:'qing',name:'清軍 北倉防線',x:-18,z:-78,s:50},
+    {faction:'boxer',name:'義和團',x:-30,z:-92,s:30},
+  ],
+  arrows:[
+    {from:'tianjin',to:'yangcun',col:0x76b6ff,style:'advance',label:'沿河北上'},
+    {from:'yangcun',to:'beicang',col:0x76b6ff,style:'advance',label:'楊村→北倉'},
+    {from:'beicang',to:'tongzhou',col:0x76b6ff,style:'advance',label:'→ 通州'},
+    {from:'tongzhou',to:'beijing',col:0x76b6ff,style:'advance',label:'→ 北京'},
+  ]
+},
+{
+  id:6, date:'8/14–15', short:'北京陷落', title:'北京陷落 · 解使館之圍',
+  weather:'heat', focus:'beijing', span:[-80,-72],
+  desc:'8月14日，聯軍各國分攻北京城門：俄軍攻東便門、日軍攻朝陽門、美軍登城、英軍經廣渠門與護城河水門突入解東交民巷之圍，五十五天圍城遂解。8月15日凌晨，慈禧太后攜光緒帝倉皇西逃西安，北京陷落、紫禁城被佔。',
+  events:[
+    '8/14 聯軍各國分攻城門（東便門、朝陽門等）',
+    '英軍經水門突入，解東交民巷使館之圍',
+    '使館 55 天圍城宣告解除',
+    '8/15 慈禧攜光緒西逃（經太原赴西安）',
+    '北京陷落，紫禁城被佔，聯軍入城'
+  ],
+  cmds:[
+    {f:'alliance',nation:'britain',nm:'蓋斯利 Gaselee（英軍）',ent:'8/4'},
+    {f:'alliance',nation:'russia',nm:'李涅維奇 Linevich（俄軍）',ent:'8/4'},
+    {f:'alliance',nation:'japan',nm:'山口素臣（日軍）',ent:'8/4'},
+    {f:'alliance',nation:'usa',nm:'柴菲 Chaffee（美軍）',ent:'8/4'},
+  ],
+  units:[
+    {faction:'alliance',nation:'russia',name:'俄軍（東便門）',x:-64,z:-138,tx:-78,tz:-145,s:70},
+    {faction:'alliance',nation:'japan', name:'日軍（朝陽門）',x:-62,z:-148,tx:-74,tz:-147,s:75},
+    {faction:'alliance',nation:'britain',name:'英軍（廣渠門→水門）',x:-70,z:-130,tx:-88,tz:-148,s:66},
+    {faction:'alliance',nation:'usa',   name:'美軍（登城）',x:-66,z:-136,tx:-82,tz:-150,s:55},
+    {faction:'qing',name:'清軍 守城',x:-86,z:-144,s:38},
+    {faction:'boxer',name:'義和團',x:-82,z:-146,s:24},
+    {faction:'flee',name:'慈禧·光緒 西逃',x:-94,z:-156,tx:-132,tz:-150,s:0},
+  ],
+  arrows:[
+    {from:'dongbian',to:'legation',col:0x76b6ff,style:'advance',label:'攻城解圍'},
+    {from:'chaoyang',to:'legation',col:0x76b6ff,style:'advance',label:'日軍入城'},
+    {from:'forbidden',to:'beijing',col:0xe8c14a,style:'retreat',label:'清廷西逃'},
+  ]
+},
+{
+  id:7, date:'9–10月', short:'尾聲：瓦德西到任', title:'尾聲 · 瓦德西就任聯軍總司令',
+  weather:'clear', focus:'beijing', span:[-92,-92],
+  desc:'※ 史實時序校正：德國元帥瓦德西(Waldersee)於 1900 年 9–10 月、北京陷落「之後」方抵華，就任八國聯軍總司令。前期戰役（西摩爾遠征、大沽、天津、進軍北京、北京陷落）均不在其指揮之下；前期實際指揮者為西摩爾、蓋斯利及各國分遣隊指揮官。',
+  events:[
+    '北京已於 8/14 陷落、使館之圍已解',
+    '9–10月 瓦德西元帥率德軍主力抵華',
+    '瓦德西就任聯軍總司令（後期討伐、議和階段）',
+    '時序提醒：前期戰役切勿出現瓦德西指揮'
+  ],
+  cmds:[
+    {f:'alliance',nation:'germany',nm:'瓦德西 Waldersee（總司令 · 9–10月才到任）',ent:'9–10月登場'},
+  ],
+  units:[
+    {faction:'alliance',nation:'germany',name:'瓦德西（北京陷落後到任）',x:-92,z:-150,s:90},
+    {faction:'alliance',nation:'germany',name:'德軍主力（後期抵華）',x:-78,z:-140,tx:-90,tz:-148,s:80},
+  ],
+  arrows:[]
+},
+];
+
+/* ============================ Three.js 場景 ============================ */
+const app = document.getElementById('app');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e14);
+scene.fog = new THREE.Fog(0x0a0e14, 220, 620);
+
+const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.5, 3000);
+camera.position.set(210, 185, 235);
+
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+app.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.domElement.style.position='fixed';
+labelRenderer.domElement.style.top='0';
+labelRenderer.domElement.style.left='0';
+labelRenderer.domElement.style.pointerEvents='none';
+labelRenderer.domElement.style.zIndex='10';
+app.appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(10,0,-40);
+controls.maxPolarAngle = Math.PI*0.49;
+controls.minDistance = 35;
+controls.maxDistance = 620;
+controls.addEventListener('start',()=>{ if(camMode!=='orbit'){ setCamMode(null);} });
+
+/* ----------------------------- 燈光 ----------------------------- */
+const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2a2418, 0.5);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 1.25);
+sun.position.set(120,180,40);
+scene.add(sun);
+const fillLight = new THREE.DirectionalLight(0x6688cc, 0.35);
+fillLight.position.set(-120,80,-120);
+scene.add(fillLight);
+
+/* ----------------------------- 地形 ----------------------------- */
+// 簡易 value noise（sin 基底，無外部相依）
+function noise(x,z){
+  return (Math.sin(x*0.07)*Math.cos(z*0.063)
+        + Math.sin(x*0.021+1.3)*Math.cos(z*0.017+0.7)*1.6
+        + Math.sin(x*0.13+z*0.05)*0.4);
+}
+function terrainHeight(x,z){
+  let h = noise(x,z)*1.4;
+  // 北京西北方西山隆起
+  const dh = Math.hypot(x+115, z+165);
+  h += Math.max(0, 26 - dh*0.55);
+  // 沿海低地
+  if(z>60) h -= (z-60)*0.06;
+  return h;
+}
+// 地形貼圖（地形圖風格漸層 + 等高線感）
+function terrainTexture(){
+  const s=1024,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,s,s);
+  g.addColorStop(0,'#2c3b2c');g.addColorStop(0.4,'#33402f');g.addColorStop(0.7,'#3c4232');g.addColorStop(1,'#4a4636');
+  x.fillStyle=g;x.fillRect(0,0,s,s);
+  // 細微噪點
+  for(let i=0;i<26000;i++){x.fillStyle=`rgba(${20+Math.random()*40|0},${30+Math.random()*40|0},${20+Math.random()*30|0},.15)`;
+    x.fillRect(Math.random()*s,Math.random()*s,1.4,1.4);}
+  // 等高線
+  x.strokeStyle='rgba(180,150,90,.06)';x.lineWidth=1;
+  for(let i=0;i<22;i++){x.beginPath();
+    for(let a=0;a<s;a+=6){const y=i*48+Math.sin(a*0.02+i)*18+Math.sin(a*0.05)*6;x.lineTo(a,y);}x.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+const terrainGeo = new THREE.PlaneGeometry(560,560,150,150);
+terrainGeo.rotateX(-Math.PI/2);
+{
+  const pos = terrainGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i)+20, z=pos.getZ(i)-20;
+    pos.setY(i, terrainHeight(x,z));
+  }
+  terrainGeo.computeVertexNormals();
+}
+const terrainMat = new THREE.MeshStandardMaterial({map:terrainTexture(),roughness:0.95,metalness:0.0});
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+terrain.position.set(20,0,-20);
+scene.add(terrain);
+
+// 細格網（軍事地圖感）
+const grid = new THREE.GridHelper(560, 56, 0x4a5a4a, 0x33402f);
+grid.position.set(20,0.15,-20);
+grid.material.opacity=0.12; grid.material.transparent=true;
+scene.add(grid);
+
+/* ----------------------------- 水體 ----------------------------- */
+function makeWater(){
+  const geo=new THREE.PlaneGeometry(360,300,1,1);geo.rotateX(-Math.PI/2);
+  const mat=new THREE.MeshStandardMaterial({color:0x1c4a63,roughness:0.25,metalness:0.55,transparent:true,opacity:0.9});
+  const m=new THREE.Mesh(geo,mat);
+  m.position.set(210,-1.2,150);
+  return m;
+}
+const sea = makeWater();
+scene.add(sea);
+// 渤海動態反光層
+const seaShine = new THREE.Mesh(new THREE.PlaneGeometry(360,300),
+  new THREE.MeshBasicMaterial({color:0x4f96b8,transparent:true,opacity:0.12,blending:THREE.AdditiveBlending}));
+seaShine.rotateX(-Math.PI/2); seaShine.position.set(210,-0.9,150); scene.add(seaShine);
+
+// 河流（以管狀帶表示）
+function riverPath(ids){
+  const pts = ids.map(id=> new THREE.Vector3(P[id].x, 0, P[id].z));
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
+  const geo = new THREE.TubeGeometry(curve, 120, 3.4, 8, false);
+  const mat = new THREE.MeshStandardMaterial({color:0x235b78, roughness:0.3, metalness:0.5,transparent:true,opacity:0.92});
+  const m = new THREE.Mesh(geo, mat);
+  m.position.y = -0.4;
+  scene.add(m);
+  return m;
+}
+riverPath(HAI);
+riverPath(BEIYUN);
+
+/* ----------------------------- 鐵路 ----------------------------- */
+function buildRailway(ids){
+  const pts = ids.map(id=> new THREE.Vector3(P[id].x, terrainHeight(P[id].x,P[id].z)+0.4, P[id].z));
+  const curve = new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.3);
+  // 路基
+  const bed = new THREE.Mesh(new THREE.TubeGeometry(curve,200,1.6,6,false),
+    new THREE.MeshStandardMaterial({color:0x3a3024,roughness:1}));
+  scene.add(bed);
+  // 雙軌
+  const samples = curve.getSpacedPoints(260);
+  const railMat = new THREE.MeshStandardMaterial({color:0x8a8270,metalness:0.7,roughness:0.4});
+  for(let side of [-0.9,0.9]){
+    const pl=[];
+    for(let i=0;i<samples.length;i++){
+      const a=samples[i], b=samples[Math.min(i+1,samples.length-1)];
+      const dir=new THREE.Vector3().subVectors(b,a).normalize();
+      const left=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar(side);
+      pl.push(a.clone().add(left));
+    }
+    const rc=new THREE.CatmullRomCurve3(pl);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(rc,200,0.22,5,false),railMat));
+  }
+  // 枕木
+  const tieGeo=new THREE.BoxGeometry(3.6,0.25,0.7);
+  const tieMat=new THREE.MeshStandardMaterial({color:0x4a3b28,roughness:1});
+  for(let i=0;i<samples.length;i+=3){
+    const a=samples[i], b=samples[Math.min(i+1,samples.length-1)];
+    const dir=new THREE.Vector3().subVectors(b,a).normalize();
+    const tie=new THREE.Mesh(tieGeo,tieMat);
+    tie.position.copy(a); tie.position.y+=0.05;
+    tie.lookAt(a.clone().add(dir));
+    scene.add(tie);
+  }
+  return curve;
+}
+const railCurve = buildRailway(RAIL);
+
+/* ----------------------------- 地名標記 ----------------------------- */
+function placeLabel(p){
+  const y = terrainHeight(p.x,p.z);
+  const el = document.createElement('div');
+  el.className='lbl3d place-lbl '+(p.type==='capital'?'capital':'')+(p.type==='sea'?' sea':'')+(p.type==='gate'?' gate':'');
+  el.textContent = p.name;
+  const obj = new CSS2DObject(el);
+  obj.position.set(p.x, y+ (p.type==='capital'?9: p.type==='sea'?3:5), p.z);
+  scene.add(obj);
+
+  if(p.type!=='sea'){
+    // 地標柱 / 建物
+    if(p.type==='capital'||p.type==='city'){
+      buildCity(p.x,p.z,y,p.type==='capital');
+    } else if(p.type==='fort'){
+      buildFort(p.x,p.z,y);
+    } else if(p.type==='palace'){
+      buildPalace(p.x,p.z,y);
+    } else if(p.type==='gate'){
+      const g=new THREE.Mesh(new THREE.BoxGeometry(3,4,1.6),new THREE.MeshStandardMaterial({color:0x8a6a45,roughness:.9}));
+      g.position.set(p.x,y+2,p.z); scene.add(g);
+    } else if(p.type==='legation'||p.type==='church'){
+      const c=p.type==='church'?0xd8d2c4:0xbcae8c;
+      const b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),new THREE.MeshStandardMaterial({color:c,roughness:.8}));
+      b.position.set(p.x,y+1.5,p.z); scene.add(b);
+      if(p.type==='church'){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.8,3,4),new THREE.MeshStandardMaterial({color:c}));sp.position.set(p.x,y+4.5,p.z);scene.add(sp);}
+    } else {
+      // town: 群屋
+      const grp=new THREE.Group();
+      for(let i=0;i<5;i++){
+        const b=new THREE.Mesh(new THREE.BoxGeometry(1.6+Math.abs(noise(p.x+i,p.z))*1.2,1.4,1.6),
+          new THREE.MeshStandardMaterial({color:0x6f5d44,roughness:.95}));
+        b.position.set((noise(p.x+i*3,p.z)*4),0.7,(noise(p.x,p.z+i*3)*4));
+        grp.add(b);
+      }
+      grp.position.set(p.x,y,p.z); scene.add(grp);
+    }
+  }
+}
+function buildCity(x,z,y,capital){
+  const size = capital?22:11;
+  const wallMat=new THREE.MeshStandardMaterial({color:capital?0x7a6347:0x6a5840,roughness:.92});
+  const h=capital?5:3.2;
+  // 城牆（方框）
+  const t=1.4;
+  const seg=(w,d,ox,oz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x+ox,y+h/2,z+oz);scene.add(m);};
+  seg(size,t,0,-size/2); seg(size,t,0,size/2); seg(t,size,-size/2,0); seg(t,size,size/2,0);
+  // 角樓
+  for(let cx of[-1,1])for(let cz of[-1,1]){
+    const tw=new THREE.Mesh(new THREE.BoxGeometry(2.4,h+1.6,2.4),wallMat);
+    tw.position.set(x+cx*size/2,y+(h+1.6)/2,z+cz*size/2);scene.add(tw);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(2,1.6,4),new THREE.MeshStandardMaterial({color:0x3a2c1c}));
+    roof.position.set(x+cx*size/2,y+h+1.6+0.8,z+cz*size/2);roof.rotation.y=Math.PI/4;scene.add(roof);
+  }
+}
+function buildPalace(x,z,y){
+  const base=new THREE.Mesh(new THREE.BoxGeometry(10,2,8),new THREE.MeshStandardMaterial({color:0x8a3f2a,roughness:.7}));
+  base.position.set(x,y+1,z);scene.add(base);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(11,1.2,9),new THREE.MeshStandardMaterial({color:0xc9a23a,metalness:.4,roughness:.5}));
+  roof.position.set(x,y+2.8,z);scene.add(roof);
+  // 屋脊
+  const ridge=new THREE.Mesh(new THREE.ConeGeometry(0.0,0,0));
+  const top=new THREE.Mesh(new THREE.BoxGeometry(11,0.6,2),new THREE.MeshStandardMaterial({color:0xe0b840,metalness:.5,roughness:.4}));
+  top.position.set(x,y+3.6,z);scene.add(top);
+}
+function buildFort(x,z,y){
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(6,7,3,8),new THREE.MeshStandardMaterial({color:0x6a5a44,roughness:.95}));
+  base.position.set(x,y+1.5,z);scene.add(base);
+  const para=new THREE.Mesh(new THREE.CylinderGeometry(6.4,6.4,0.9,8,1,true),new THREE.MeshStandardMaterial({color:0x55472f,side:THREE.DoubleSide}));
+  para.position.set(x,y+3.4,z);scene.add(para);
+  // 砲管
+  for(let i=0;i<4;i++){
+    const a=i/4*Math.PI*2;
+    const gun=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,3),new THREE.MeshStandardMaterial({color:0x222,metalness:.6}));
+    gun.position.set(x+Math.cos(a)*5,y+3,z+Math.sin(a)*5);
+    gun.rotation.z=Math.PI/2; gun.rotation.y=-a;
+    scene.add(gun);
+  }
+}
+PLACES.forEach(placeLabel);
+
+/* ----------------------------- 軍艦（渤海） ----------------------------- */
+function makeWarship(x,z){
+  const g=new THREE.Group();
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(8,1.6,2.6),new THREE.MeshStandardMaterial({color:0x2c3540,roughness:.6,metalness:.4}));
+  hull.geometry.translate(0,0,0);
+  g.add(hull);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,1.8),new THREE.MeshStandardMaterial({color:0x3a4450,roughness:.6}));
+  deck.position.y=1.2;g.add(deck);
+  for(let fx of [-2.5,2.5]){const f=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.5,2.2),new THREE.MeshStandardMaterial({color:0x222a32}));f.position.set(fx,2.2,0);g.add(f);}
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,4),new THREE.MeshStandardMaterial({color:0x556}));mast.position.y=3;g.add(mast);
+  g.position.set(x,0.2,z);
+  g.rotation.y = Math.atan2(110-x,95-z);
+  scene.add(g);
+  return g;
+}
+
+/* ----------------------------- 單位 token ----------------------------- */
+const FACTION_COL = {alliance:0x4b8fe0, qing:0xe8c14a, boxer:0xe0473f, flee:0xc9a23a};
+const glowTex = (()=>{
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  const g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.4,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);
+})();
+
+const unitLayer = new THREE.Group(); scene.add(unitLayer);
+let liveUnits = []; // {group, data, fromV, toV, labelEl, hpFill, ship}
+
+function spawnUnit(d){
+  const col = FACTION_COL[d.faction];
+  const g = new THREE.Group();
+  const y0 = d.ship?0.2:terrainHeight(d.x,d.z);
+
+  if(d.ship){
+    const s = makeWarship(0,0);
+    g.add(s);
+  } else if(d.faction==='flee'){
+    // 御駕（小轎）
+    const b=new THREE.Mesh(new THREE.BoxGeometry(2,1.6,2),new THREE.MeshStandardMaterial({color:0xc9a23a,metalness:.4,roughness:.5}));
+    b.position.y=1.2; g.add(b);
+  } else {
+    // 底座圓盤（陣營色）
+    const baseCol = d.faction==='alliance'?0x244a78:(d.faction==='qing'?0x6a5318:0x6a201c);
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.9,0.4,24),
+      new THREE.MeshStandardMaterial({color:baseCol,roughness:.6,emissive:new THREE.Color(col).multiplyScalar(0.12)}));
+    disc.position.y=0.2; g.add(disc);
+    // 立柱方陣（戰力越高柱越多/高）
+    const n = d.fort?1: Math.max(3, Math.round(d.s/14));
+    const pole=new THREE.MeshStandardMaterial({color:col,roughness:.5,emissive:new THREE.Color(col).multiplyScalar(0.3)});
+    for(let i=0;i<n;i++){
+      const a=i/n*Math.PI*2, r=d.fort?0:1.4;
+      const hh=1.4+ (d.s/100)*1.6;
+      const m=new THREE.Mesh(new THREE.BoxGeometry(0.7,hh,0.7),pole);
+      m.position.set(Math.cos(a)*r,0.4+hh/2,Math.sin(a)*r);
+      g.add(m);
+    }
+    if(d.fort){
+      const f=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.4,3.2),new THREE.MeshStandardMaterial({color:col,emissive:new THREE.Color(col).multiplyScalar(.2)}));
+      f.position.y=1.4; g.add(f);
+    }
+  }
+
+  // 光暈
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false}));
+  halo.scale.set(9,9,1); halo.position.y=0.3; g.add(halo);
+  g.userData.halo=halo;
+
+  // 旗幟 sprite（聯軍：國旗；清：黃龍；團：紅旗）
+  let flagSprite=null;
+  if(d.faction==='alliance' && d.nation){
+    const t=FLAG_TEX[d.nation];
+    flagSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false}));
+    flagSprite.scale.set(4.6,3,1);
+  } else if(d.faction==='qing'){
+    flagSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:BANNER_TEX.qing,depthWrite:false}));
+    flagSprite.scale.set(3.6,3.3,1);
+  } else if(d.faction==='boxer'){
+    flagSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:BANNER_TEX.boxer,depthWrite:false}));
+    flagSprite.scale.set(3.6,3.3,1);
+  }
+  if(flagSprite){ flagSprite.position.y=5.4; flagSprite.center.set(0.5,0); g.add(flagSprite); }
+
+  // 標籤（名稱 + 戰力條）
+  const el=document.createElement('div'); el.className='unit-lbl';
+  const flagHTML = (d.faction==='alliance'&&d.nation)?`<span class="badge-flag" style="background-image:url(${flagDataURL(d.nation)})"></span>`:'';
+  const hpCol = d.faction==='alliance'?'#76b6ff':(d.faction==='qing'?'#e8c14a':'#e0473f');
+  el.innerHTML = `<div class="nm" style="border-color:${hpCol}66;color:#eef3fa">${flagHTML}${d.name}</div>`+
+    (d.s>0?`<div class="hp"><i style="width:${d.s}%;background:${hpCol}"></i></div>`:'');
+  const lbl=new CSS2DObject(el); lbl.position.set(0,7.2,0); g.add(lbl);
+
+  g.position.set(d.x,y0,d.z);
+  unitLayer.add(g);
+  const rec={group:g, data:d, fromV:new THREE.Vector3(d.x,y0,d.z),
+    toV:(d.tx!==undefined)?new THREE.Vector3(d.tx,d.ship?0.2:terrainHeight(d.tx,d.tz),d.tz):null,
+    labelEl:el, hpFill:el.querySelector('.hp i'), ship:!!d.ship, baseY:y0};
+  liveUnits.push(rec);
+  return rec;
+}
+function clearUnits(){
+  liveUnits.forEach(u=>{ u.group.traverse(o=>{ if(o.isCSS2DObject){o.element.remove();} }); unitLayer.remove(u.group); });
+  liveUnits=[];
+}
+
+/* ----------------------------- 移動箭頭 ----------------------------- */
+const arrowLayer = new THREE.Group(); scene.add(arrowLayer);
+let arrowTubes=[];
+function dashTex(col){
+  const c=document.createElement('canvas');c.width=64;c.height=8;const x=c.getContext('2d');
+  x.clearRect(0,0,64,8);
+  const cc='#'+new THREE.Color(col).getHexString();
+  x.fillStyle=cc; x.fillRect(0,1,38,6);
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);return t;
+}
+function buildArrow(a){
+  const from = v3(a.from), to = v3(a.to);
+  from.y = terrainHeight(from.x,from.z)+3; to.y=terrainHeight(to.x,to.z)+3;
+  const mid = from.clone().add(to).multiplyScalar(0.5);
+  const dist = from.distanceTo(to);
+  mid.y += dist*0.16 + 6;
+  const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
+  const tex = dashTex(a.col);
+  tex.repeat.set(Math.max(4,dist/8),1);
+  const mat = new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0.92,
+    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve,60,a.style==='retreat'?0.7:1.1,8,false),mat);
+  arrowLayer.add(tube);
+  // 箭頭
+  const tEnd = curve.getPoint(1), tPrev=curve.getPoint(0.96);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(a.style==='retreat'?1.6:2.4,5,12),
+    new THREE.MeshBasicMaterial({color:a.col,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+  head.position.copy(tEnd); head.lookAt(tPrev); head.rotateX(-Math.PI/2);
+  arrowLayer.add(head);
+  // 標籤
+  if(a.label){
+    const el=document.createElement('div');el.className='lbl3d';
+    el.style.color='#'+new THREE.Color(a.col).getHexString();
+    el.style.fontSize='10px';el.style.fontWeight='600';el.style.letterSpacing='.06em';
+    el.textContent=a.label;
+    const o=new CSS2DObject(el); o.position.copy(mid); o.position.y+=2; arrowLayer.add(o);
+    arrowTubes.push({tex,mat,head,labelObj:o,el,retreat:a.style==='retreat'});
+  } else arrowTubes.push({tex,mat,head,retreat:a.style==='retreat'});
+}
+function clearArrows(){
+  arrowTubes.forEach(a=>{ if(a.labelObj){a.el.remove(); arrowLayer.remove(a.labelObj);} });
+  while(arrowLayer.children.length) arrowLayer.remove(arrowLayer.children[0]);
+  arrowTubes=[];
+}
+
+/* ----------------------------- 投射物（槍炮特效） ----------------------------- */
+const projLayer = new THREE.Group(); scene.add(projLayer);
+const PROJ_POOL=[]; const PROJ_MAX=160;
+const flashTex=glowTex;
+for(let i=0;i<PROJ_MAX;i++){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  s.visible=false; projLayer.add(s);
+  PROJ_POOL.push({sprite:s,active:false,t:0,life:1,from:new THREE.Vector3(),to:new THREE.Vector3(),kind:'bullet'});
+}
+function fireProj(from,to,kind){
+  const p=PROJ_POOL.find(p=>!p.active); if(!p)return;
+  p.active=true;p.t=0;p.kind=kind;
+  p.from.copy(from);p.to.copy(to);
+  p.life = kind==='shell'?0.9:0.32;
+  p.sprite.visible=true;
+  const col = kind==='shell'?0xffcaa0:0xffe27a;
+  p.sprite.material.color.setHex(col);
+  p.sprite.scale.setScalar(kind==='shell'?3.4:1.5);
+}
+const burstLayer=new THREE.Group();scene.add(burstLayer);
+const BURSTS=[];
+for(let i=0;i<40;i++){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  s.visible=false;burstLayer.add(s);BURSTS.push({sprite:s,active:false,t:0,life:0.5,scale:6});
+}
+function burst(pos,big){
+  const b=BURSTS.find(b=>!b.active);if(!b)return;
+  b.active=true;b.t=0;b.life=big?0.7:0.4;b.scale=big?16:7;
+  b.sprite.visible=true;b.sprite.position.copy(pos);
+  b.sprite.material.color.setHex(big?0xffb060:0xffd86a);
+}
+function updateProjectiles(dt){
+  for(const p of PROJ_POOL){
+    if(!p.active)continue;
+    p.t+=dt/p.life;
+    if(p.t>=1){
+      p.active=false;p.sprite.visible=false;p.sprite.material.opacity=0;
+      burst(p.to, p.kind==='shell'); continue;
+    }
+    p.sprite.position.lerpVectors(p.from,p.to,p.t);
+    p.sprite.position.y += Math.sin(p.t*Math.PI)*(p.kind==='shell'?6:1.5);
+    p.sprite.material.opacity = (1-p.t)*0.9+0.1;
+  }
+  for(const b of BURSTS){
+    if(!b.active)continue;
+    b.t+=dt/b.life;
+    if(b.t>=1){b.active=false;b.sprite.visible=false;b.sprite.material.opacity=0;continue;}
+    b.sprite.scale.setScalar(b.scale*(0.4+b.t));
+    b.sprite.material.opacity=(1-b.t);
+  }
+}
+
+/* ----------------------------- 神祕光環（刀槍不入） ----------------------------- */
+const mysticLayer=new THREE.Group();scene.add(mysticLayer);
+let mysticRings=[];
+function setMystic(list){
+  mysticRings.forEach(r=>mysticLayer.remove(r)); mysticRings=[];
+  if(!list)return;
+  list.forEach(([x,z])=>{
+    const y=terrainHeight(x,z)+0.5;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(3,4,32),
+      new THREE.MeshBasicMaterial({color:0xff5a4a,transparent:true,opacity:0.5,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+    ring.rotation.x=-Math.PI/2; ring.position.set(x,y,z);
+    mysticLayer.add(ring); mysticRings.push(ring);
+  });
+}
+
+/* ----------------------------- 天氣特效 ----------------------------- */
+// 雨
+const rainCount=2600;
+const rainGeo=new THREE.BufferGeometry();
+const rainPos=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){
+  rainPos[i*3]=Math.random()*560-260;
+  rainPos[i*3+1]=Math.random()*180;
+  rainPos[i*3+2]=Math.random()*560-300;
+}
+rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9fb4c8,size:0.7,transparent:true,opacity:0.45}));
+rain.visible=false; scene.add(rain);
+
+// 熱浪/塵霧粒子
+const hazeCount=600;
+const hazeGeo=new THREE.BufferGeometry();
+const hazePos=new Float32Array(hazeCount*3);
+for(let i=0;i<hazeCount;i++){
+  hazePos[i*3]=Math.random()*400-180;
+  hazePos[i*3+1]=Math.random()*30;
+  hazePos[i*3+2]=Math.random()*400-200;
+}
+hazeGeo.setAttribute('position',new THREE.BufferAttribute(hazePos,3));
+const haze=new THREE.Points(hazeGeo,new THREE.PointsMaterial({map:glowTex,color:0xd8b87a,size:7,transparent:true,opacity:0.06,depthWrite:false,blending:THREE.AdditiveBlending}));
+scene.add(haze);
+
+const wxTint=document.getElementById('wx-tint');
+function setWeather(w){
+  const wxIcon=document.getElementById('wx-icon'), wxText=document.getElementById('wx-text');
+  if(w==='rain'){
+    rain.visible=true; haze.material.opacity=0.02;
+    scene.fog.color.setHex(0x3a4450); scene.background.setHex(0x222a32);
+    sun.intensity=0.55; hemi.intensity=0.4;
+    wxTint.style.background='linear-gradient(180deg,rgba(60,72,86,.35),rgba(30,38,48,.5))';
+    wxTint.style.opacity='1';
+    wxIcon.textContent='🌧️'; wxText.textContent='降雨 · 行軍泥濘';
+  } else if(w==='heat'){
+    rain.visible=false; haze.material.opacity=0.08;
+    scene.fog.color.setHex(0x4a4230); scene.background.setHex(0x14100a);
+    sun.intensity=1.5; hemi.intensity=0.55; sun.color.setHex(0xffe0a0);
+    wxTint.style.background='radial-gradient(ellipse at 50% 20%,rgba(240,180,80,.18),rgba(120,70,20,.12))';
+    wxTint.style.opacity='1';
+    wxIcon.textContent='☀️'; wxText.textContent='盛夏酷暑 · 中暑減員';
+  } else {
+    rain.visible=false; haze.material.opacity=0.04;
+    scene.fog.color.setHex(0x0a0e14); scene.background.setHex(0x0a0e14);
+    sun.intensity=1.25; hemi.intensity=0.5; sun.color.setHex(0xfff0d0);
+    wxTint.style.opacity='0';
+    wxIcon.textContent='⛅'; wxText.textContent='晴 · 海上';
+  }
+}
+
+/* ----------------------------- 戰鬥配對（決定開火） ----------------------------- */
+let combatPairs=[]; // {a:rec,b:rec,kind}
+function computeCombat(){
+  combatPairs=[];
+  const allies = liveUnits.filter(u=>u.data.faction==='alliance');
+  const foes = liveUnits.filter(u=>u.data.faction==='qing'||u.data.faction==='boxer');
+  // 每個聯軍找最近敵人；艦艇→砲台則為 shell
+  allies.forEach(a=>{
+    let best=null,bd=1e9;
+    foes.forEach(f=>{const d=a.group.position.distanceTo(f.group.position);if(d<bd){bd=d;best=f;}});
+    if(best && bd<120){ combatPairs.push({a, b:best, kind:(a.ship||best.data.fort)?'shell':'bullet'}); }
+  });
+  // 敵方還擊
+  foes.forEach(f=>{
+    let best=null,bd=1e9;
+    allies.forEach(a=>{const d=f.group.position.distanceTo(a.group.position);if(d<bd){bd=d;best=a;}});
+    if(best && bd<110){ combatPairs.push({a:f, b:best, kind: f.data.fort?'shell':'bullet'}); }
+  });
+}
+
+/* ============================ 階段控制 ============================ */
+let cur = 0;          // 目前階段 index
+let phaseT = 0;       // 階段內進度 0..1
+let playing = false;
+const PHASE_DUR = 9;  // 每階段秒數（自動播放）
+const warshipFlash=[];
+
+function loadPhase(i, animate=true){
+  cur = (i+PHASES.length)%PHASES.length;
+  const ph = PHASES[cur];
+  phaseT = 0;
+  clearUnits(); clearArrows();
+  setWeather(ph.weather);
+  setMystic(ph.mystic||null);
+  // units
+  ph.units.forEach(spawnUnit);
+  // arrows
+  (ph.arrows||[]).forEach(buildArrow);
+  computeCombat();
+  updateInfoPanel(ph);
+  updateTimelineUI();
+  if(camMode==='follow') flyToPhase(ph,'close');
+  else if(camMode==='overview') flyToPhase(ph,'wide');
+  if(!animate) phaseT=1;
+}
+
+function updateInfoPanel(ph){
+  document.getElementById('i-date').textContent = ph.date;
+  document.getElementById('i-phase').textContent = `PHASE ${ph.id} / 6`;
+  document.getElementById('i-title').textContent = ph.title;
+  document.getElementById('i-desc').textContent = ph.desc;
+  document.getElementById('i-events').innerHTML = ph.events.map(e=>`<li>${e}</li>`).join('');
+  const colmap={alliance:'var(--alliance)',qing:'var(--qing)',boxer:'var(--boxer)'};
+  document.getElementById('i-cmds').innerHTML = ph.cmds.map(c=>{
+    const flag = c.nation?`<span class="badge-flag" style="background-image:url(${flagDataURL(c.nation)})"></span>`:`<span class="dot" style="background:${colmap[c.f]}"></span>`;
+    return `<div class="cmd">${flag}<span class="nm">${c.nm}</span><span class="ent">${c.ent}</span></div>`;
+  }).join('');
+}
+
+/* ----------------------------- 戰力面板 ----------------------------- */
+let forceTab='alliance';
+function renderForces(){
+  const data=FORCES[forceTab];
+  const body=document.getElementById('force-body');
+  body.innerHTML = data.rows.map(r=>{
+    const flag = r.nation?`<span class="flag" style="background-image:url(${flagDataURL(r.nation)})"></span>`:`<span class="flag" style="background:${r.col||'var(--gold)'};box-shadow:none"></span>`;
+    const name = r.nation?NATION_NAME[r.nation]:'';
+    const fillCol = forceTab==='alliance'?'linear-gradient(90deg,var(--alliance),var(--alliance-glow))':
+      (forceTab==='qing'?'linear-gradient(90deg,#a8842a,var(--qing))':'linear-gradient(90deg,#8a201c,var(--boxer))');
+    return `<div class="force-row">
+      <div class="top">${flag}<span class="nm">${name}</span><span class="num">${r.num}</span></div>
+      <div class="track"><div class="fill" style="width:${r.val}%;background:${fillCol}"></div></div>
+      <div class="when">${r.when}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('force-src').textContent = '※ '+data.src;
+}
+document.getElementById('force-tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  forceTab=b.dataset.f;
+  document.querySelectorAll('#force-tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  renderForces();
+});
+
+/* ----------------------------- 時間軸 UI ----------------------------- */
+const tlTrack=document.getElementById('tl-track');
+PHASES.filter(p=>p.id<=6).forEach((p,i)=>{
+  const seg=document.createElement('div');seg.className='tl-seg';seg.dataset.i=i;
+  seg.innerHTML=`<div class="lbl">${p.short}</div><div class="bar2"><i></i></div><div class="dt">${p.date}</div>`;
+  seg.addEventListener('click',()=>{ playing=false; updatePlayBtn(); loadPhase(i); });
+  tlTrack.appendChild(seg);
+});
+// 第7階段（尾聲）以小按鈕附加
+{
+  const seg=document.createElement('div');seg.className='tl-seg';seg.dataset.i=6;seg.style.maxWidth='86px';
+  seg.innerHTML=`<div class="lbl" style="color:#b08a4a">尾聲·瓦德西</div><div class="bar2"><i></i></div><div class="dt">9–10月</div>`;
+  seg.addEventListener('click',()=>{ playing=false; updatePlayBtn(); loadPhase(6); });
+  tlTrack.appendChild(seg);
+}
+function updateTimelineUI(){
+  document.querySelectorAll('.tl-seg').forEach(s=>{
+    const i=+s.dataset.i; s.classList.toggle('on', i===cur);
+    const fill=s.querySelector('.bar2 i');
+    fill.style.width = i<cur?'100%': i===cur? (phaseT*100)+'%':'0%';
+  });
+}
+function updatePlayBtn(){
+  const b=document.getElementById('btn-play');
+  b.classList.toggle('active',playing);
+  b.querySelector('span').textContent = playing?'暫停':'自動播放';
+  b.childNodes[0].nodeValue = playing?'⏸ ':'▶ ';
+}
+document.getElementById('btn-play').addEventListener('click',()=>{ playing=!playing; if(playing && cur>=6) loadPhase(0); updatePlayBtn(); });
+document.getElementById('btn-prev').addEventListener('click',()=>{ playing=false;updatePlayBtn(); loadPhase(cur-1); });
+document.getElementById('btn-next').addEventListener('click',()=>{ playing=false;updatePlayBtn(); loadPhase(cur+1); });
+
+/* ----------------------------- 鏡頭模式 ----------------------------- */
+let camMode='overview';
+let camTween=null; // {fromPos,toPos,fromTgt,toTgt,t}
+function setCamMode(m){
+  camMode=m;
+  document.querySelectorAll('#cam-presets button').forEach(b=>b.classList.toggle('on',b.dataset.cam===m));
+}
+document.getElementById('cam-presets').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  setCamMode(b.dataset.cam);
+  if(b.dataset.cam==='overview'){ tweenCam(new THREE.Vector3(210,185,235), new THREE.Vector3(10,0,-40)); }
+  else if(b.dataset.cam==='follow'){ flyToPhase(PHASES[cur]); }
+});
+function tweenCam(toPos,toTgt){
+  camTween={fromPos:camera.position.clone(),toPos:toPos.clone(),fromTgt:controls.target.clone(),toTgt:toTgt.clone(),t:0};
+}
+function flyToPhase(ph, framing='close'){
+  const f=P[ph.focus];
+  const tgt=new THREE.Vector3(f.x, terrainHeight(f.x,f.z)+2, f.z);
+  // 攝影機落在目標的東南上方；wide 拉遠保留全景感
+  const k = framing==='wide'?1.9:1.0;
+  const pos=new THREE.Vector3(f.x+62*k, 72*k, f.z+78*k);
+  tweenCam(pos,tgt);
+}
+
+/* ----------------------------- 鍵盤 ----------------------------- */
+addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();playing=!playing;if(playing&&cur>=6)loadPhase(0);updatePlayBtn();}
+  else if(e.code==='ArrowRight'){playing=false;updatePlayBtn();loadPhase(cur+1);}
+  else if(e.code==='ArrowLeft'){playing=false;updatePlayBtn();loadPhase(cur-1);}
+});
+
+/* ----------------------------- Legend 國旗 ----------------------------- */
+document.getElementById('legend-flags').innerHTML = NATIONS.map(n=>
+  `<span class="f"><span class="flag" style="background-image:url(${flagDataURL(n)})"></span>${NATION_NAME[n]}</span>`).join('');
+
+/* ============================ 主迴圈 ============================ */
+const clock=new THREE.Clock();
+let fireTimer=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05);
+  const t=clock.elapsedTime;
+
+  // 階段進度
+  if(playing){
+    phaseT+=dt/PHASE_DUR;
+    if(phaseT>=1){
+      phaseT=1;
+      if(cur<6){ loadPhase(cur+1); } else { playing=false; updatePlayBtn(); }
+    }
+    updateTimelineUI();
+  } else if(phaseT<1){
+    // 手動選擇後仍平滑推進到 1
+    phaseT=Math.min(1,phaseT+dt/3.5);
+    updateTimelineUI();
+  }
+
+  // 單位移動 + 戰力條 + 浮動
+  liveUnits.forEach(u=>{
+    if(u.toV){
+      u.group.position.lerpVectors(u.fromV,u.toV,easeInOut(phaseT));
+    }
+    // 旗幟飄動
+    u.group.children.forEach(c=>{ if(c.isSprite && c.material.map && c.material.map!==glowTex){ c.position.x = Math.sin(t*2+u.group.position.x)*0.15; }});
+    if(u.group.userData.halo){
+      u.group.userData.halo.material.opacity = 0.4+Math.sin(t*2.5+u.group.position.z)*0.12;
+    }
+    // 戰力消耗（戰鬥中緩慢下降，視覺化）
+    if(combatPairs.some(p=>p.b===u)) { u.data.cur = Math.max(u.data.s*0.45, (u.data.cur??u.data.s) - dt*1.2); }
+    else u.data.cur = u.data.s;
+    if(u.hpFill) u.hpFill.style.width = (u.data.cur??u.data.s)+'%';
+  });
+
+  // 重新計算戰鬥配對（隨單位移動）
+  computeCombat();
+
+  // 開火（槍炮特效）
+  fireTimer-=dt;
+  if(fireTimer<=0 && combatPairs.length){
+    fireTimer=0.06;
+    const n=Math.min(4,combatPairs.length);
+    for(let k=0;k<n;k++){
+      const pr=combatPairs[(Math.floor(t*37)+k)%combatPairs.length];
+      const from=pr.a.group.position.clone();from.y+=pr.a.ship?2:2.4;
+      const to=pr.b.group.position.clone();to.y+=2;
+      // 散布
+      to.x+=(Math.sin(t*13+k)*1.6);to.z+=(Math.cos(t*11+k)*1.6);
+      fireProj(from,to,pr.kind);
+      if(pr.kind!=='shell') burst(from, false); // 槍口火光
+    }
+  }
+  updateProjectiles(dt);
+
+  // 神祕光環（刀槍不入）脈動
+  mysticRings.forEach((r,i)=>{
+    const s=1+Math.sin(t*3+i)*0.25; r.scale.set(s,s,s);
+    r.material.opacity=0.35+Math.sin(t*3+i)*0.2;
+  });
+
+  // 箭頭流動
+  arrowTubes.forEach(a=>{ a.tex.offset.x -= dt*(a.retreat?-0.5:0.9); });
+
+  // 天氣
+  if(rain.visible){
+    const pos=rain.geometry.attributes.position;
+    for(let i=0;i<rainCount;i++){
+      let y=pos.getY(i)-dt*160; if(y<0){y=180;} pos.setY(i,y);
+    }
+    pos.needsUpdate=true;
+  }
+  {
+    const hp=haze.geometry.attributes.position;
+    for(let i=0;i<hazeCount;i++){ hp.setY(i,(hp.getY(i)+dt*4)%30); }
+    hp.needsUpdate=true;
+  }
+
+  // 海面波光
+  seaShine.material.opacity=0.08+Math.sin(t*1.2)*0.05;
+
+  // 鏡頭環繞
+  if(camMode==='orbit'){
+    const f=P[PHASES[cur].focus];
+    const r=110, ang=t*0.12;
+    camera.position.set(f.x+Math.cos(ang)*r, 78, f.z+Math.sin(ang)*r);
+    controls.target.set(f.x,terrainHeight(f.x,f.z)+2,f.z);
+  }
+
+  // 鏡頭 tween
+  if(camTween){
+    camTween.t+=dt/1.6;
+    const k=easeInOut(Math.min(1,camTween.t));
+    camera.position.lerpVectors(camTween.fromPos,camTween.toPos,k);
+    controls.target.lerpVectors(camTween.fromTgt,camTween.toTgt,k);
+    if(camTween.t>=1) camTween=null;
+  }
+
+  controls.update();
+  renderer.render(scene,camera);
+  labelRenderer.render(scene,camera);
+}
+function easeInOut(x){return x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2;}
+
+/* ----------------------------- 啟動 ----------------------------- */
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);labelRenderer.setSize(innerWidth,innerHeight);
+});
+
+renderForces();
+loadPhase(0);
+updatePlayBtn();
+animate();
+
+// 隱藏 loader
+setTimeout(()=>{document.getElementById('loader').classList.add('hidden');},900);
+
+// 開場：略作環繞後自動開始播放
+setTimeout(()=>{ playing=true; updatePlayBtn(); },2200);
+</script>
+</body>
+</html>
